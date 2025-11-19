@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Coupon API Tester</title>
+  <style>
+    body { font-family: Arial; max-width: 700px; margin: 20px auto; }
+    textarea { width: 100%; height: 120px; margin: 10px 0; }
+    button { padding: 8px 12px; margin-bottom: 15px; cursor: pointer; }
+    pre { background: #f3f3f3; padding: 10px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+
+<h2>Coupon API Test UI</h2>
+
+<h3>1. Create Coupon</h3>
+<textarea id="createJson">
+{
+  "code": "WELCOME100",
+  "description": "Flat 100 off",
+  "discountType": "FLAT",
+  "discountValue": 100,
+  "startDate": "2025-01-01",
+  "endDate": "2025-12-31",
+  "eligibility": { "allowedUserTiers": ["NEW"] }
+}
+</textarea>
+<button onclick="apiCall('POST','/coupons/create','createJson')">Create Coupon</button>
+
+<h3>2. Get All Coupons</h3>
+<button onclick="apiCall('GET','/coupons')">Get Coupons</button>
+
+<h3>3. Best Coupon</h3>
+<textarea id="bestJson">
+{
+  "user": {
+    "userId": "u1",
+    "userTier": "NEW",
+    "country": "IN",
+    "lifetimeSpend": 2000,
+    "ordersPlaced": 2
+  },
+  "cart": {
+    "items":[{ "category":"electronics","unitPrice":1500,"quantity":1 }]
+  }
+}
+</textarea>
+<button onclick="apiCall('POST','/coupons/best','bestJson')">Check Best Coupon</button>
+
+<h3>Response:</h3>
+<pre id="result">Awaiting response...</pre>
+
+<script>
+const BASE = "http://localhost:3000";
+async function apiCall(method, url, bodyId = null) {
+  const options = { method, headers: { "Content-Type": "application/json" } };
+
+  if (bodyId) {
+    try {
+      const raw = document.getElementById(bodyId).value;
+      const parsed = JSON.parse(raw);
+      options.body = JSON.stringify(parsed);
+    } catch (e) {
+      document.getElementById("result").innerText = "Invalid JSON body: " + e;
+      return;
+    }
+  }
+
+  try {
+    const resp = await fetch(BASE + url, options);
+    const text = await resp.text();
+    const contentType = resp.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+      try {
+        const data = JSON.parse(text);
+        document.getElementById("result").innerText = JSON.stringify({ status: resp.status, data }, null, 2);
+      } catch (e) {
+        document.getElementById("result").innerText = "Failed to parse JSON: " + e + "\n\n" + text;
+      }
+    } else {
+      document.getElementById("result").innerText = `Status: ${resp.status} ${resp.statusText}\n\n${text}`;
+    }
+  } catch (err) {
+    document.getElementById("result").innerText = "Fetch error: " + err;
+  }
+}
+</script>
+
+</body>
+</html>
